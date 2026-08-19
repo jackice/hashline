@@ -2,23 +2,23 @@
 
 A compact, line-anchored patch language and applier, packaged as a pi coding-agent extension.
 
-> Fork 自 [@oh-my-pi/hashline](https://github.com/can1357/oh-my-pi/tree/main/packages/hashline)（上游同步方式：手动对照；只 fork 稳定 API）。
-> 与上游差异：移除 `@oh-my-pi/pi-natives` 依赖（内联纯 TS xxHash32 与 LCS 行级 diff），
-> `NodeFilesystem` 改用 node:fs —— 使本包可在 node 运行时（pi 的扩展加载器）下加载。
+> Forked from [@oh-my-pi/hashline](https://github.com/can1357/oh-my-pi/tree/main/packages/hashline) (upstream sync: manual comparison; only stable APIs are forked).
+> Differences from upstream: removed the `@oh-my-pi/pi-natives` dependency (inlined pure-TS xxHash32 and LCS line-level diff),
+> and `NodeFilesystem` now uses node:fs — so this package loads under the Node runtime (pi's extension loader).
 
 Hashline is a diff format designed for LLM-driven file edits. It binds every
 hunk to a file-content hash so stale anchors are rejected before they corrupt
 code, and it abstracts over the filesystem so the same patcher works on disk,
 in memory, over the network, or against any custom backend.
 
-## 作为 pi 扩展使用
+## Use as a pi extension
 
-安装到 pi（`packages` 或 `pi install npm:@jackice/hashline`）后自动加载扩展入口 `index.ts`：
+Once installed into pi (`packages` or `pi install npm:@jackice/hashline`), the extension entry point `index.ts` is loaded automatically:
 
-- 改写原生 `read` 输出：文件头 `[PATH#TAG]` + 全局行号 `N:TEXT`，供补丁锚定；
-- 注册 `hashline` 工具：按行号 + 内容哈希 tag 应用 `PUT`/`CUT`/`REM`/`MV` 补丁，
-  stale tag 拒绝或 3-way 恢复，多 hunk 原子预检后落盘；
-- 原生 `edit` 工具保留作后备。
+- rewrites native `read` output: `[PATH#TAG]` file header + global line numbers `N:TEXT`, for patch anchoring;
+- registers the `hashline` tool: applies `PUT`/`CUT`/`REM`/`MV` patches anchored by line numbers + content-hash tags,
+  rejecting stale tags or recovering via 3-way merge, with atomic preflight of all hunks before writing;
+- the native `edit` tool is kept as a fallback.
 
 ## Quick start
 
