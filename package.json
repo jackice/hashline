@@ -1,6 +1,6 @@
 {
   "name": "@jackice/hashline",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Hashline: a compact, line-anchored patch language and applier, packaged as a pi coding-agent extension. Fork of @oh-my-pi/hashline with a pure-TS line diff (no native bindings).",
   "author": "jackice",
   "license": "MIT",
