@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	buildHashlineDetails,
+	buildHashlineDetailsSafe,
 	buildHashlineErrorDetails,
 	HASHLINE_DETAILS_VERSION,
 	PatcherPartialWriteError,
@@ -153,6 +154,19 @@ describe("buildHashlineDetails", () => {
 		const hunks = details.files[0]?.hunks ?? [];
 		expect(hunks).toHaveLength(2);
 		expect(hunks[1]?.lines[0]?.kind).toBe("gap");
+	});
+	test("展示元数据生成失败时安全降级", () => {
+		const bad = section({ before: "a", after: "b" });
+		Object.defineProperty(bad, "before", {
+			get() {
+				throw new Error("metadata boom");
+			},
+		});
+		expect(() => buildHashlineDetails([bad])).toThrow("metadata boom");
+		const safe = buildHashlineDetailsSafe([bad]);
+		expect(safe.version).toBe(HASHLINE_DETAILS_VERSION);
+		expect(safe.files).toHaveLength(0);
+		expect(safe.truncated).toBe(true);
 	});
 });
 

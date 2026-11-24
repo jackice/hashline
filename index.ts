@@ -17,8 +17,8 @@ import { isReadToolResult } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 import {
-	buildHashlineDetails,
-	buildHashlineErrorDetails,
+	buildHashlineDetailsSafe,
+	buildHashlineErrorDetailsSafe,
 } from "./src/edit-details.ts";
 import {
 	InMemorySnapshotStore,

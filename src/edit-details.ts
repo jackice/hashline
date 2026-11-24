@@ -366,6 +366,35 @@ export function buildHashlineDetails(
 	return details;
 }
 
+/** 从真实执行结果构建版本化 details；展示层异常时降级为空 details。 */
+export function buildHashlineDetailsSafe(
+	sections: readonly PatchSectionResult[],
+	options?: HashlineDetailsOptions,
+): HashlineDetails {
+	try {
+		return buildHashlineDetails(sections, options);
+	} catch {
+		return { version: HASHLINE_DETAILS_VERSION, status: "success", files: [], truncated: true };
+	}
+}
+
+/** 从执行异常构建可读 details；展示层异常时仅保留错误文本。 */
+export function buildHashlineErrorDetailsSafe(
+	error: unknown,
+	options?: HashlineDetailsOptions,
+): HashlineDetails {
+	try {
+		return buildHashlineErrorDetails(error, options);
+	} catch {
+		return {
+			version: HASHLINE_DETAILS_VERSION,
+			status: "error",
+			files: [],
+			error: error instanceof Error ? error.message : String(error),
+		};
+	}
+}
+
 function emptyErrorFile(path: string, status: HashlineFileStatus, error?: string): HashlineFileDetails {
 	const file: HashlineFileDetails = {
 		path,
