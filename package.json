@@ -3,6 +3,10 @@
   "version": "0.1.2",
   "description": "Hashline: a compact, line-anchored patch language and applier, packaged as a pi coding-agent extension. Fork of @oh-my-pi/hashline with a pure-TS line diff (no native bindings).",
   "author": "jackice",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jackice/hashline.git"
+  },
   "license": "MIT",
   "type": "module",
   "keywords": [
@@ -44,7 +48,7 @@
   },
   "scripts": {
     "check": "biome check . && bun run check:types",
-    "check:types": "tsgo -p tsconfig.json --noEmit",
+    "check:types": "tsc -p tsconfig.json --noEmit",
     "test": "bun test --parallel"
   },
   "dependencies": {

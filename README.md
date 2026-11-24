@@ -20,6 +20,16 @@ Once installed into pi (`packages` or `pi install npm:@jackice/hashline`), the e
   rejecting stale tags or recovering via 3-way merge, with atomic preflight of all hunks before writing;
 - the native `edit` tool is kept as a fallback.
 
+To opt in to the release that provides version 1 structured edit results for
+[`pi-ui`](https://github.com/jackice/pi-ui), install it explicitly:
+
+```bash
+pi install npm:@jackice/hashline@0.1.2
+```
+
+The structured details are for renderers. They do not change the tool's
+model-visible text. Native `edit` and the default Hashline text renderer still work.
+
 ## Quick start
 
 ```ts
@@ -29,7 +39,7 @@ import {
 	InMemorySnapshotStore,
 	Patcher,
 	Patch,
-} from "@oh-my-pi/hashline";
+} from "@jackice/hashline";
 
 const fs = new InMemoryFilesystem();
 const snapshots = new InMemorySnapshotStore();
@@ -77,7 +87,7 @@ Inside a section:
 Read and write text by path. The default implementations:
 
 - `InMemoryFilesystem` — backed by a `Map`. Tests, sandboxes.
-- `NodeFilesystem` — disk-backed via `Bun.file`/`Bun.write`. Default for CLIs.
+- `NodeFilesystem` — disk-backed via `node:fs`. Default for CLIs.
 
 Subclass `Filesystem` to wire hashline into any storage: VFS, S3, an LSP
 text-document protocol, a Git tree, anything.
