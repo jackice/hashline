@@ -105,6 +105,22 @@ describe("hashline pi 扩展", () => {
 
 		expect(exec.isError).toBeUndefined();
 		expect(exec.content[0].text).toContain("已更新");
+		expect(exec.details.version).toBe(1);
+		expect(exec.details.status).toBe("success");
+		expect(exec.details.files[0].path).toBe("greet.ts");
+		expect(exec.details.files[0].operation).toBe("update");
+		expect(exec.details.files[0].additions).toBe(1);
+		expect(exec.details.files[0].deletions).toBe(1);
+		expect(exec.details.files[0].hunks[0].lines).toContainEqual({
+			kind: "removed",
+			oldLine: 1,
+			content: 'const greeting = "hi";',
+		});
+		expect(exec.details.files[0].hunks[0].lines).toContainEqual({
+			kind: "added",
+			newLine: 1,
+			content: 'const greeting = "hello";',
+		});
 		const onDisk = await fs.readFile(abs, "utf-8");
 		expect(normalizeToLF(onDisk)).toContain('const greeting = "hello";');
 		expect(normalizeToLF(onDisk)).toContain("export { greeting };");
@@ -124,6 +140,11 @@ describe("hashline pi 扩展", () => {
 		const exec = await tool.execute("call-2", { input: patch }, undefined, undefined, { cwd: tmpDir });
 
 		expect(exec.isError).toBe(true);
+		expect(exec.details.version).toBe(1);
+		expect(exec.details.status).toBe("error");
+		expect(exec.details.files[0].path).toBe("stale.txt");
+		expect(exec.details.files[0].status).toBe("error");
+		expect(exec.details.files[0].error).toContain("Edit rejected");
 		const onDisk = await fs.readFile(abs, "utf-8");
 		expect(normalizeToLF(onDisk)).toBe("keep me\nchanged line\n");
 	});

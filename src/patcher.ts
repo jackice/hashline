@@ -122,6 +122,8 @@ export interface PatchSectionResult {
 	warnings: string[];
 	/** Destination path when this section includes `MV DEST`. */
 	moveDest?: string;
+	/** Source path when this section includes `MV DEST` (the authored path). */
+	sourcePath?: string;
 	/**
 	 * Resolved spans for block ops, present when the apply matched the tagged
 	 * content. Undefined for patches with no block ops and for drift recovery.
@@ -131,6 +133,32 @@ export interface PatchSectionResult {
 
 export interface PatcherApplyResult {
 	sections: PatchSectionResult[];
+}
+
+/**
+ * 多文件批量写入中途失败时抛出。消息保持原有可读文本，
+ * 额外携带已落盘、失败与未尝试的区段，供 UI 区分提交状态。
+ */
+export class PatcherPartialWriteError extends Error {
+	readonly landed: readonly PatchSectionResult[];
+	readonly failedPath: string;
+	readonly notWritten: readonly string[];
+
+	constructor(
+		message: string,
+		options: {
+			landed: readonly PatchSectionResult[];
+			failedPath: string;
+			notWritten: readonly string[];
+			cause?: unknown;
+		},
+	) {
+		super(message, options.cause === undefined ? undefined : { cause: options.cause });
+		this.name = "PatcherPartialWriteError";
+		this.landed = options.landed;
+		this.failedPath = options.failedPath;
+		this.notWritten = options.notWritten;
+	}
 }
 
 /**
@@ -287,11 +315,16 @@ export class Patcher {
 				const written = prepared.slice(0, index).map(entry => entry.section.path);
 				const notWritten = prepared.slice(index + 1).map(entry => entry.section.path);
 				const message = error instanceof Error ? error.message : String(error);
-				throw new Error(
+				throw new PatcherPartialWriteError(
 					`Failed to write ${prepared[index].section.path}: ${message}` +
 						(written.length > 0 ? ` Sections already written: ${written.join(", ")}.` : "") +
 						(notWritten.length > 0 ? ` Sections not written: ${notWritten.join(", ")}.` : ""),
-					{ cause: error },
+					{
+						landed: [...results],
+						failedPath: prepared[index].section.path,
+						notWritten,
+						cause: error,
+					},
 				);
 			}
 			if (this.clipboard !== undefined) commitClipboard(sectionStates[index], this.clipboard);
@@ -527,6 +560,7 @@ export class Patcher {
 				firstChangedLine: applyResult.firstChangedLine,
 				blockResolutions: applyResult.blockResolutions,
 				moveDest,
+				sourcePath: section.path,
 				warnings,
 			};
 		}

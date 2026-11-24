@@ -17,6 +17,10 @@ import { isReadToolResult } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
 import {
+	buildHashlineDetails,
+	buildHashlineErrorDetails,
+} from "./src/edit-details.ts";
+import {
 	InMemorySnapshotStore,
 	MismatchError as HashlineMismatchError,
 	NodeFilesystem,
@@ -295,20 +299,23 @@ export default function (pi: ExtensionAPI) {
 				const patcher = new Patcher({ fs: new CwdScopedFilesystem(ctx.cwd), snapshots });
 				const result = await patcher.apply(patch);
 				const chunks = result.sections.map((section) => describeSection(section));
-				return { content: [{ type: "text", text: chunks.join("\n\n") }], details: {} };
+				return {
+					content: [{ type: "text", text: chunks.join("\n\n") }],
+					details: buildHashlineDetails(result.sections),
+				};
 			} catch (err) {
 				if (err instanceof HashlineMismatchError) {
 					return {
 						content: [{ type: "text", text: err.displayMessage }],
 						isError: true,
-						details: {},
+						details: buildHashlineErrorDetails(err),
 					};
 				}
 				const message = err instanceof Error ? err.message : String(err);
 				return {
 					content: [{ type: "text", text: `hashline 应用失败：${message}` }],
 					isError: true,
-					details: {},
+					details: buildHashlineErrorDetails(err),
 				};
 			}
 		},
