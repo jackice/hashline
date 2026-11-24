@@ -7,6 +7,7 @@
 - Added versioned structured `details` for `hashline` tool results: per-file operation/status, real hunks with old/new line numbers, exact additions/deletions, truncation markers, and partial-write reporting. Details are display-only; model-visible content and edit semantics are unchanged.
 - Added `PatcherPartialWriteError` carrying landed, failed, and not-written sections when a multi-file batch fails mid-write.
 - Added `sourcePath` to move results so renderers can show both sides of a rename.
+- Added `AbortSignal` support to `Patcher.apply`: cancellation is checked before each prepare/commit, `PatcherAbortedError` reports landed and not-written sections, and tool details use status `cancelled`.
 
 ## [17.2.10] - 2026-08-06
 

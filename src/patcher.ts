@@ -135,6 +135,28 @@ export interface PatcherApplyResult {
 	sections: PatchSectionResult[];
 }
 
+export interface PatcherApplyOptions {
+	/** 取消信号；在每次 prepare/commit 前检查。 */
+	signal?: AbortSignal;
+}
+
+/** 批量应用被取消时抛出，携带已落盘与未写入区段。 */
+export class PatcherAbortedError extends Error {
+	readonly landed: readonly PatchSectionResult[];
+	readonly notWritten: readonly string[];
+
+	constructor(landed: readonly PatchSectionResult[], notWritten: readonly string[]) {
+		super(
+			"hashline application cancelled." +
+				(landed.length > 0 ? ` Sections already written: ${landed.map(section => section.path).join(", ")}.` : "") +
+				(notWritten.length > 0 ? ` Sections not written: ${notWritten.join(", ")}.` : ""),
+		);
+		this.name = "PatcherAbortedError";
+		this.landed = [...landed];
+		this.notWritten = [...notWritten];
+	}
+}
+
 /**
  * 多文件批量写入中途失败时抛出。消息保持原有可读文本，
  * 额外携带已落盘、失败与未尝试的区段，供 UI 区分提交状态。
@@ -268,7 +290,11 @@ export class Patcher {
 	 * multi-section batch is naturally all-or-nothing. Returns one
 	 * {@link PatchSectionResult} per section in the original patch order.
 	 */
-	async apply(patch: Patch): Promise<PatcherApplyResult> {
+	async apply(patch: Patch, options: PatcherApplyOptions = {}): Promise<PatcherApplyResult> {
+		const signal = options.signal;
+		const throwIfAborted = (landed: readonly PatchSectionResult[], notWritten: readonly string[]): void => {
+			if (signal?.aborted) throw new PatcherAbortedError(landed, notWritten);
+		};
 		// One register per batch: `CUT` in one section feeds `PASTE` in a later
 		// one, so content can move across files. A host-owned register
 		// (see PatcherOptions.clipboard) additionally persists across batches:
@@ -279,7 +305,9 @@ export class Patcher {
 
 		// Single-section fast path.
 		if (patch.sections.length === 1) {
+			throwIfAborted([], [patch.sections[0].path]);
 			const prepared = await this.prepare(patch.sections[0], clipboard);
+			throwIfAborted([], [patch.sections[0].path]);
 			const result = await this.commit(prepared);
 			if (this.clipboard !== undefined) commitClipboard(clipboard, this.clipboard);
 			return { sections: [result] };
@@ -293,9 +321,11 @@ export class Patcher {
 		// so the host register must reflect exactly the landed prefix — content
 		// a landed CUT deleted would otherwise be lost.
 		const sectionStates: Clipboard[] = [];
-		for (const section of patch.sections) {
-			prepared.push(await this.prepare(section, clipboard));
+		for (let index = 0; index < patch.sections.length; index++) {
+			throwIfAborted([], patch.sections.slice(index).map(section => section.path));
+			prepared.push(await this.prepare(patch.sections[index], clipboard));
 			sectionStates.push(forkClipboard(clipboard));
+			throwIfAborted([], patch.sections.slice(index).map(section => section.path));
 		}
 		assertUniqueCanonicalPaths(prepared);
 		for (const entry of prepared) {
@@ -306,6 +336,7 @@ export class Patcher {
 
 		const results: PatchSectionResult[] = [];
 		for (let index = 0; index < prepared.length; index++) {
+			throwIfAborted(results, prepared.slice(index).map(entry => entry.section.path));
 			try {
 				results.push(await this.commit(prepared[index]));
 			} catch (error) {

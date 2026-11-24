@@ -155,4 +155,28 @@ describe("hashline pi 扩展", () => {
 		expect(exec.isError).toBe(true);
 		expect(typeof exec.content[0].text).toBe("string");
 	});
+
+	test("abort signal 取消时返回 cancelled 且不写盘", async () => {
+		const content = "one\ntwo\n";
+		const { result: readResult, abs } = await fireRead("cancel.txt", content);
+		const readText = (readResult as any).content[0].text as string;
+		const header = readText.split("\n")[0];
+		const controller = new AbortController();
+		controller.abort();
+
+		const tool = mock.tools.find((t) => t.name === "hashline");
+		const exec = await tool.execute(
+			"call-cancel",
+			{ input: `${header}\nPUT 1.=1:\n+ONE` },
+			controller.signal,
+			undefined,
+			{ cwd: tmpDir },
+		);
+
+		expect(exec.isError).toBe(true);
+		expect(exec.content[0].text).toContain("已取消");
+		expect(exec.details.status).toBe("cancelled");
+		const onDisk = await fs.readFile(abs, "utf-8");
+		expect(normalizeToLF(onDisk)).toBe(content);
+	});
 });

@@ -26,6 +26,7 @@ import {
 	NodeFilesystem,
 	Patch,
 	Patcher,
+	PatcherAbortedError,
 	normalizeToLF,
 	stripBom,
 	type PatchSectionResult,
@@ -293,17 +294,24 @@ export default function (pi: ExtensionAPI) {
 			"Prefer hashline over edit for token efficiency (no oldText retyping) and drift protection (stale tags are rejected); fall back to edit or write when you cannot anchor by line numbers.",
 		],
 		parameters: hashlineParams,
-		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 			try {
 				const patch = Patch.parse(params.input);
 				const patcher = new Patcher({ fs: new CwdScopedFilesystem(ctx.cwd), snapshots });
-				const result = await patcher.apply(patch);
+				const result = await patcher.apply(patch, { signal });
 				const chunks = result.sections.map((section) => describeSection(section));
 				return {
 					content: [{ type: "text", text: chunks.join("\n\n") }],
 					details: buildHashlineDetailsSafe(result.sections),
 				};
 			} catch (err) {
+				if (err instanceof PatcherAbortedError) {
+					return {
+						content: [{ type: "text", text: `hashline 应用已取消。${err.message}` }],
+						isError: true,
+						details: buildHashlineErrorDetailsSafe(err),
+					};
+				}
 				if (err instanceof HashlineMismatchError) {
 					return {
 						content: [{ type: "text", text: err.displayMessage }],

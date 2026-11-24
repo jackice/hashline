@@ -5,11 +5,11 @@
  * 不保存整份文件镜像；统计始终基于完整 diff，内容超预算时置 truncated。
  */
 import { MismatchError } from "./mismatch";
-import { PatcherPartialWriteError, type PatchSectionResult } from "./patcher";
+import { PatcherAbortedError, PatcherPartialWriteError, type PatchSectionResult } from "./patcher";
 
 export const HASHLINE_DETAILS_VERSION = 1 as const;
 
-export type HashlineDetailsStatus = "success" | "partial" | "error";
+export type HashlineDetailsStatus = "success" | "partial" | "error" | "cancelled";
 export type HashlineFileOperation = "create" | "update" | "delete" | "move" | "noop" | "unknown";
 export type HashlineFileStatus = "success" | "error" | "not_written";
 export type HashlineDiffKind = "context" | "added" | "removed" | "gap";
@@ -414,6 +414,17 @@ export function buildHashlineErrorDetails(
 	options?: HashlineDetailsOptions,
 ): HashlineDetails {
 	const resolved = resolveOptions(options);
+
+	if (error instanceof PatcherAbortedError) {
+		const files = error.landed.map((section) => buildFileDetails(section, resolved));
+		for (const path of error.notWritten) files.push(emptyErrorFile(path, "not_written"));
+		return {
+			version: HASHLINE_DETAILS_VERSION,
+			status: "cancelled",
+			files,
+			error: error.message,
+		};
+	}
 
 	if (error instanceof PatcherPartialWriteError) {
 		const files = error.landed.map((section) => buildFileDetails(section, resolved));
