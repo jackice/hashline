@@ -301,21 +301,21 @@ export default function (pi: ExtensionAPI) {
 				const chunks = result.sections.map((section) => describeSection(section));
 				return {
 					content: [{ type: "text", text: chunks.join("\n\n") }],
-					details: buildHashlineDetails(result.sections),
+					details: buildHashlineDetailsSafe(result.sections),
 				};
 			} catch (err) {
 				if (err instanceof HashlineMismatchError) {
 					return {
 						content: [{ type: "text", text: err.displayMessage }],
 						isError: true,
-						details: buildHashlineErrorDetails(err),
+						details: buildHashlineErrorDetailsSafe(err),
 					};
 				}
 				const message = err instanceof Error ? err.message : String(err);
 				return {
 					content: [{ type: "text", text: `hashline 应用失败：${message}` }],
 					isError: true,
-					details: buildHashlineErrorDetails(err),
+					details: buildHashlineErrorDetailsSafe(err),
 				};
 			}
 		},
